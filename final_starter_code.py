@@ -21,12 +21,11 @@ class Transaction:
 
     def to_line(self) -> str:
         """Return this transaction formatted back into a data-file line."""
-        # TODO: return a comma-separated string: date,description,category,amount
-        pass
+        return f"{self.date}, {self.description}, {self.category}, {self.amount:.2f}"
 
     def __str__(self) -> str:
-        # TODO: return a nicely formatted, human-readable one-line summary
-        pass
+        return f"DATE: {self.date} | DESCRIPTION: {self.description} | CATEGORY: {self.category} | AMOUNT: ${self.amount:.2f}"
+        
 
 
 class BudgetTracker:
@@ -40,23 +39,35 @@ class BudgetTracker:
 
     def load_from_file(self, filename: str) -> None:
         """Parse a comma-separated transaction file into Transaction objects."""
-        # TODO:
-        # - open the file with a `with` statement
-        # - for each line: strip it, split on ",", build a Transaction
-        # - append it to self.transactions
-        pass
+        with open(filename, "r") as file: 
+            for line in file:
+                line = line.strip() 
+                if line =="":
+                    continue
+                lines = line.split(",")
+
+                transaction = Transaction(lines[0], lines[1], lines[2], float(lines[3]))
+                self.transactions.append(transaction)
+
 
     def add_transaction(self, date: str, description: str, category: str, amount: float) -> None:
         """Create and store a new Transaction."""
-        # TODO
-        pass
+        transaction = Transaction(date, description, category, amount)
+        self.transactions.append(transaction)
+        
 
     # ---------- Category summary (dictionaries) ----------
 
     def category_totals(self) -> dict:
         """Return a dict of category -> total amount spent (negative = expense)."""
-        # TODO: iterate self.transactions, accumulate into a dict
-        pass
+        totals = {}
+        for transaction in self.transactions:
+            if transaction.category in totals:
+                totals[transaction.category] += transaction.amount
+            else:
+                totals[transaction.category] = transaction.amount
+        return totals        
+
 
     def set_budget_limit(self, category: str, limit: float) -> None:
         """Set/update the monthly budget limit for a category."""
@@ -115,19 +126,37 @@ class BudgetTracker:
 
     def export_report(self, filename: str) -> None:
         """Write the category summary and monthly matrix to a text file."""
-        # TODO
-        pass
+        
 
     def save_session(self, filename: str) -> None:
         """Write all transactions and budget limits to a save file."""
-        # TODO: pick a simple line-based format; document it in your README
-        pass
+        with open(filename, "w") as file:
+
+            for line in self.transactions:
+                file.write(f"tx,{line.to_line()}\n")
+
+            for limits in self.budget_limits:
+                file.write(f"budget,{limits},{self.budget_limits[limits]}\n")
 
     def load_session(self, filename: str) -> None:
         """Load transactions and budget limits from a save file."""
-        # TODO
-        pass
 
+        self.transactions = []
+        self.budget_limits = {}
+
+        with open(filename, "r") as file:
+            for line in file:
+                line = line.strip() 
+                if line =="":
+                            continue
+                lines = line.split(",")
+
+                if lines[0] == "tx":
+                    transaction = Transaction(lines[1], lines[2], lines[3], float(lines[4]))
+                    self.transactions.append(transaction)
+
+                elif lines[0] == "budget":    
+                    self.budget_limits[lines[1]] = float(lines[2])
 
 def get_valid_amount(prompt: str) -> float:
     """Repeatedly prompt until the user enters a valid float (indefinite loop)."""
@@ -139,7 +168,7 @@ def main() -> None:
     tracker = BudgetTracker()
 
     while True:
-        print("\n===== FinTrack Menu =====")
+        print("\n===== Welcome to the JCG Money Terminal! =====")
         print("1. Load transactions from file")
         print("2. View all transactions")
         print("3. Add a new transaction")
@@ -155,8 +184,48 @@ def main() -> None:
 
         choice = input("Choose an option: ").strip()
 
-        # TODO: dispatch to the right method based on `choice`
-        if choice == "12":
+        #BUTTONS BUTTONS BUTTONS 
+        if choice == "1":
+            name = input("Please enter the transaction file name.").strip()
+            tracker.load_from_file(name)
+            print("Transaction Successfully File Loaded!")
+
+        elif choice == "2":
+            if len(tracker.transactions) == 0:
+                print("No transactions found. Try Option 1 first!")
+            else:
+                for transaction in tracker.transactions:
+                    print(transaction)
+
+        elif choice == "3":
+            date = input("Enter Transaction Date 'MM/DD/YYYY'").strip()
+            description = input("Enter Transaction Description").strip()
+            category = input("Enter Transaction Category").strip()
+            amount = float(input("Enter Transaction Amount! (Use a '-' for negative amounts! No dollar sign!)"))
+            
+            tracker.add_transaction(date, description, category, amount)
+
+            print("Transaction added! Transactions can be viewed with Option 2! What do you want to do next?")
+
+        elif choice == "4":
+            totals = tracker.category_totals()
+            if len(totals) == 0:
+                print("No transactions found! Try Option 1 first!")
+            else:
+                for category in totals:
+                    print(f"{category} : {totals[category]:.2f}")
+
+        elif choice == "10":
+            name = input("Please enter the transaction file name.").strip()
+            tracker.save_session(name)
+            print("Save Successful!")
+
+        elif choice == "11":
+            name = input("Please enter the transaction file name.").strip()
+            tracker.load_session(name)
+            print("Load Successful!")
+
+        elif choice == "12":
             print("Goodbye!")
             break
         else:
